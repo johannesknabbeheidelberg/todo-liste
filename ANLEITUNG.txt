@@ -1,0 +1,75 @@
+TO-DO-LISTE – OHNE SERVER
+=========================
+
+  ToDo-Liste.html   die Anwendung (eine Datei, keine Installation)
+  Datenordner       am einfachsten derselbe Ordner, in dem die HTML-Datei liegt
+
+Einrichten (einmal)
+-------------------
+1. Den Ordner ToDo-Liste (mit ToDo-Liste.html) auf das Laufwerk kopieren und
+   die HTML-Datei in Edge öffnen, über den Laufwerksbuchstaben (H:\...),
+   NICHT über \\server\...
+2. Oben auf „Ordner dieser Datei verwenden“ klicken. Der Pfad des Ordners ist
+   damit schon kopiert: im Auswahlfenster oben in die Adresszeile klicken,
+   Strg+V, Enter, dann „Ordner auswählen“ und „Zulassen“.
+   (Mit „Anderen Ordner wählen …“ geht auch ein beliebiger anderer Ordner.)
+3. Nach jedem Edge-Neustart oben einmal auf „Verbinden“ klicken. Klappt das
+   nicht, wieder „Ordner dieser Datei verwenden“ und Strg+V.
+
+Speichern
+---------
+Jede Änderung wird nach ca. 1 Sekunde automatisch im Datenordner gespeichert.
+Dort liegen Dateien todo_<Zeitstempel>.json. Die letzten 5 Stände bleiben als
+Sicherung, ältere werden automatisch gelöscht. (Das Laufwerk lässt das
+Überschreiben einer Datei aus dem Browser nicht zuverlässig zu, deshalb
+entsteht bei jedem Speichern eine neue Datei.)
+Oben rechts steht, wann zuletzt gespeichert wurde. Ein roter Hinweis dort heißt,
+dass das Speichern im Ordner nicht geklappt hat.
+Ist die Liste an einem zweiten Rechner offen, holt sie beim Zurückkehren ins
+Fenster den neueren Stand aus dem Ordner.
+
+Bisherige Liste übernehmen
+--------------------------
+Reiter „Liste übernehmen“: alte Liste hineinkopieren, ein To-do pro Zeile.
+- Erledigt sind Zeilen mit [x], ☑, ✓ oder „x “ am Anfang oder „(erledigt)“ am Ende.
+- Zeilen mit „:“ am Ende oder „#“ am Anfang werden als Bereich verwendet.
+- Zeilen ohne Überschrift kommen in den gewählten Bereich (Standard: neuer Bereich „Alt“).
+- Status wählbar: wie markiert / alle erledigt / alle erledigt und direkt ins Archiv.
+Die Vorschau unter dem Feld zeigt vor dem Übernehmen, was erkannt wurde.
+
+Bedienung
+---------
+- Enter im Feld „Neues To-do“ legt ein To-do an. Abhaken = erledigt.
+- ⠿ links am To-do anfassen und ziehen = verschieben (nach oben zum Priorisieren
+  oder in einen anderen Bereich). Erledigte stehen immer unten.
+- 📄 am To-do öffnet Notizen und Anhänge (auch im Archiv). Notizen werden beim
+  Tippen gespeichert. Kurze Notizen öffnen sich unter dem To-do, lange (ab ca.
+  6 Zeilen) in einem eigenen Fenster; „⤢ Großes Fenster“ geht immer. Esc schließt. Dateien über „Datei anhängen“, per Ziehen ins Feld oder
+  Bildschirmfotos mit Strg+V ins Notizfeld. Anhänge liegen im Datenordner unter
+  Anhaenge\<Nummer des To-dos>\ und gehen nur bei verbundenem Datenordner.
+  Beim endgültigen Löschen eines To-dos werden seine Anhänge mitgelöscht.
+  Der JSON-Export enthält die Notizen, aber nicht die Anhänge.
+- Ampel: Klick auf den Kreis links am To-do → Rot (dringend), Gelb (bald),
+  Grün (hat Zeit) oder keine. Die Zeile wird entsprechend eingefärbt.
+  Oben rechts neben Offen/Erledigt/Alle filterst du nach Farbe (mit Anzahl);
+  Bereiche ohne passende To-dos werden dann ausgeblendet, und neue To-dos
+  bekommen gleich die gefilterte Farbe.
+- Fälligkeit: 📅 am To-do (beim Drüberfahren) → Datum wählen (oder Heute,
+  Morgen, Freitag, +1/+2 Wochen) und „Dringlicher werden ab“ (z. B. 1 Tag
+  vorher für Kleinkram, 1–2 Wochen vorher für größere Aufgaben).
+  Im Vorlauf wird das To-do automatisch gelb, am Fälligkeitstag und danach rot
+  (die eigene Ampel-Farbe wird nur hoch-, nie runtergestuft; erkennbar am
+  gepunkteten Ring um den Kreis). Standard-Vorlauf und das automatische
+  Hochstufen stellst du unter Einstellungen ein.
+- Bereiche zuklappen: ▸/▾ oder Klick auf den Namen. Zugeklappt zeigt der
+  Bereich die höchste Ampel-Farbe seiner offenen To-dos (rot > gelb > grün >
+  weiß). „⊟ Alle einklappen“ / „⊞ Alle ausklappen“ oben über der Liste.
+- Kacheln: oben „▦ Kacheln“ statt „☰ Liste“. Jeder Bereich ist eine Kachel in
+  seiner höchsten Farbe, mit Anzahl je Farbe. Kacheln frei herumziehen (die
+  Position wird gespeichert), Klick öffnet den Bereich in einem Fenster.
+  „Neu anordnen“ legt alle Kacheln wieder ins Raster.
+- Doppelklick auf den Text = bearbeiten. ✕ löscht (mit „Rückgängig“).
+- Filter oben rechts: Offen / Erledigt / Alle.
+- Erledigte wandern nach 7 Tagen ins Archiv (einstellbar unter Einstellungen).
+- Bereiche: ✎ umbenennen, ▲▼ verschieben, 🗄 archivieren. Reiter „Archiv“ zeigt
+  alte To-dos und Bereiche und holt sie zurück.

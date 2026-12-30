@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>To-do-Liste</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--line:#d5d9e0;--text:#1d2430;--muted:#667085;--acc:#1f5fbf;--ok:#1a7f37;--bad:#c4320a}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+header{background:#1f2a3c;color:#fff;padding:10px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0 8px 0 0;font-weight:600}
+header button{background:#33435e;color:#fff;border:1px solid #4a5d7e}
+header button:hover{background:#41557a}
+header .sp{flex:1}
+#saveState{font-size:12px;opacity:.85}
+#saveState.bad{color:#ffb4a1;opacity:1;font-weight:600}
+#fsbar{display:none;padding:9px 18px;background:#fff4e5;border-bottom:1px solid #f2c48a;font-size:14px;gap:10px;align-items:center;flex-wrap:wrap}
+#fsbar.info{background:#eef2f8;border-color:var(--line)}
+#fsbar.on{display:flex}
+nav{display:flex;gap:2px;padding:0 18px;background:#e9ecf1;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
+nav .tab{border:none;background:none;padding:10px 14px;border-bottom:3px solid transparent;border-radius:0}
+nav .tab.on{border-bottom-color:var(--acc);font-weight:600;color:var(--acc)}
+nav .filters{margin-left:auto;display:flex;gap:4px;padding:6px 0}
+.seg{border-radius:14px;padding:3px 12px}
+.seg.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+main{padding:16px 18px 60px;max-width:900px;margin:0 auto}
+main.wide{max-width:none}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.toolbar .segs{display:flex;gap:4px;margin-right:8px}
+.card.collapsed{padding-top:8px;padding-bottom:8px}
+.card.collapsed h2{font-size:15px}
+button.fold{font-size:14px;width:22px;padding:2px 0;color:var(--text);opacity:1}
+.sp-r,.tile.sp-r{background:#fdeceb;border-color:#f3b8b3;box-shadow:inset 6px 0 0 #d93025}
+.sp-y,.tile.sp-y{background:#fff6d1;border-color:#f0d27a;box-shadow:inset 6px 0 0 #e3a300}
+.sp-g,.tile.sp-g{background:#e7f4ea;border-color:#a9d8b5;box-shadow:inset 6px 0 0 #1e8e3e}
+#canvas{position:relative;background-image:radial-gradient(#d5d9e0 1px,transparent 1px);background-size:18px 18px;border:1px solid var(--line);border-radius:8px;margin-bottom:14px;overflow:hidden}
+.tile{position:absolute;width:210px;height:118px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px 10px 18px;cursor:grab;user-select:none;box-shadow:0 2px 6px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:4px;touch-action:none}
+.tile:hover{box-shadow:0 4px 14px rgba(0,0,0,.14)}
+.tile.dragging{cursor:grabbing;box-shadow:0 10px 24px rgba(0,0,0,.22);z-index:5}
+.tile .tname{font-weight:600;font-size:15px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tile .tcount{font-size:12px;color:var(--muted)}
+.tile .chips{display:flex;gap:6px;margin-top:auto;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:4px;font-size:12px;background:rgba(255,255,255,.75);border:1px solid var(--line);border-radius:10px;padding:0 7px}
+.chip .pdot{width:10px;height:10px;margin:0;border-width:2px;pointer-events:none}
+.secmodal{width:min(860px,100%);overflow:auto}
+.secmodal .card{margin:0;border:none;box-shadow:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0;display:flex;align-items:center;gap:8px}
+.card h2 .name{flex:1}
+.card h2 .count{font-size:12px;font-weight:400;color:var(--muted)}
+button{font:inherit;font-size:13px;padding:4px 10px;border:1px solid var(--line);background:#fff;border-radius:5px;cursor:pointer;color:inherit}
+button:hover{background:#eef2f8}
+button.icon{padding:2px 7px;border-color:transparent;background:none;color:var(--muted)}
+button.icon:hover{background:#eef2f8;color:var(--text)}
+button.danger:hover{color:var(--bad)}
+button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=text],input[type=number]{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:5px}
+ul{list-style:none;margin:8px 0 0;padding:0}
+li{display:flex;align-items:flex-start;gap:8px;padding:5px 2px;border-top:1px solid #eef0f3}
+li:first-child{border-top:none}
+li input[type=checkbox]{width:17px;height:17px;margin-top:3px;cursor:pointer;flex:none}
+li .txt{flex:1;white-space:pre-wrap;word-break:break-word;cursor:text}
+li.done .txt{color:var(--muted);text-decoration:line-through}
+li .meta{font-size:11px;color:var(--muted);white-space:nowrap;margin-top:3px}
+li .acts{display:flex;gap:2px}
+li .acts button{opacity:.35}
+li:hover .acts button, li .acts button.has{opacity:1}
+li .acts button.empty-notes{filter:grayscale(1)}
+li .acts button.has{background:var(--acc);border-color:var(--acc);color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600}
+li .acts button.has:hover{background:#174a96;color:#fff}
+.modal-bg{position:fixed;inset:0;background:rgba(20,28,42,.45);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;z-index:50}
+.modal{background:#fff;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.3);width:min(860px,100%);max-height:92vh;display:flex;flex-direction:column}
+.modal .mhead{display:flex;align-items:flex-start;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.modal .mhead h3{margin:0;font-size:17px;flex:1;word-break:break-word}
+.modal .mhead .hint{display:block;font-weight:400;font-size:12px;margin-top:2px}
+.modal .notes{margin:0;border:none;background:none;padding:14px 18px;overflow:auto}
+.modal .notes textarea{min-height:55vh}
+.notepeek{flex-basis:100%;margin:-2px 0 2px 52px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.grip{cursor:grab;color:#aab1bd;user-select:none;padding:0 2px;margin-top:1px;font-size:16px;line-height:1.2}
+.grip:hover{color:var(--acc)}
+li.dragging{opacity:.35}
+li.drop-before{box-shadow:inset 0 3px 0 var(--acc)}
+li.drop-after{box-shadow:inset 0 -3px 0 var(--acc)}
+li{flex-wrap:wrap}
+/* Ampel */
+li.p-r,li.p-y,li.p-g{border-radius:5px;padding-left:10px;margin:2px 0;border-top-color:transparent}
+li.p-r{background:#fdeceb;box-shadow:inset 5px 0 0 #d93025}
+li.p-y{background:#fff6d1;box-shadow:inset 5px 0 0 #e3a300}
+li.p-g{background:#e7f4ea;box-shadow:inset 5px 0 0 #1e8e3e}
+li.done.p-r,li.done.p-y,li.done.p-g{opacity:.65}
+.pwrap{position:relative;flex:none}
+.pdot{width:16px;height:16px;border-radius:50%;padding:0;margin-top:3px;border:2px solid #c3c9d3;background:#fff;cursor:pointer;display:block}
+.pdot:hover{border-color:var(--acc)}
+.pdot.p-r{background:#d93025;border-color:#d93025}
+.pdot.p-y{background:#f2b600;border-color:#e3a300}
+.pdot.p-g{background:#1e8e3e;border-color:#1e8e3e}
+.pmenu{position:absolute;left:-6px;top:24px;z-index:20;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:4px;display:flex;flex-direction:column;min-width:130px}
+.pmenu button{border:none;text-align:left;white-space:nowrap;display:flex;align-items:center;gap:8px;padding:5px 8px}
+.pmenu .pdot{margin:0;width:13px;height:13px;pointer-events:none}
+li{position:relative}
+.due{flex:none;font-size:12px;border-radius:10px;padding:1px 8px;margin-top:2px;cursor:pointer;white-space:nowrap;border:1px solid #d5d9e0;background:#fff;color:#475467}
+.due.soon{background:#fff1c2;border-color:#e3a300;color:#7a4f00;font-weight:600}
+.due.late{background:#d93025;border-color:#d93025;color:#fff;font-weight:700}
+li.done .due{background:#fff;border-color:#e4e7ec;color:var(--muted);font-weight:400}
+.dmenu{position:absolute;right:6px;top:30px;z-index:20;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:10px 12px;width:300px;font-size:13px;cursor:default}
+.dmenu .row{margin:6px 0}
+.dmenu input[type=date],.dmenu select{font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:5px}
+.pdot.auto{outline:2px dotted #8a94a6;outline-offset:2px}
+#prios{display:flex;gap:4px;align-items:center;margin-left:14px}
+#prios .seg{display:flex;align-items:center;gap:5px}
+#prios .seg .pdot{width:11px;height:11px;margin:0;border-width:2px;pointer-events:none}
+#prios .seg small{color:inherit;opacity:.8}
+.notes{flex-basis:100%;margin:4px 0 6px 52px;padding:10px 12px;background:#f8fafc;border:1px solid var(--line);border-radius:6px}
+.notes.filedrop{outline:2px dashed var(--acc)}
+.notes textarea{width:100%;min-height:80px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:5px;resize:vertical;background:#fff}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.file{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:5px;padding:4px 6px 4px 8px;font-size:13px;max-width:100%}
+.file a{color:var(--acc);cursor:pointer;text-decoration:none;word-break:break-all}
+.file a:hover{text-decoration:underline}
+.file img{max-width:120px;max-height:80px;border-radius:3px;display:block;cursor:pointer}
+button.has{color:var(--acc);opacity:1}
+label.btn{font-size:13px;padding:4px 10px;border:1px solid var(--line);background:#fff;border-radius:5px;cursor:pointer;display:inline-block}
+label.btn:hover{background:#eef2f8}
+.card.drop-into{outline:2px dashed var(--acc);outline-offset:-2px}
+li:hover .acts{opacity:1}
+li textarea{flex:1;font:inherit;padding:3px 6px;border:1px solid var(--acc);border-radius:4px;resize:vertical}
+.add{display:flex;gap:6px;margin-top:8px}
+.add input{flex:1}
+.empty{color:var(--muted);font-size:13px;padding:6px 2px}
+.hint{color:var(--muted);font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1f2a3c;color:#fff;padding:8px 14px;border-radius:6px;display:none;gap:12px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+#toast button{background:#33435e;color:#fff;border-color:#4a5d7e}
+.ghost h2 .name{color:var(--muted)}
+@media print{header,nav,.add,.acts,button{display:none!important}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <h1>To-do-Liste</h1>
+  <span class="sp"></span>
+  <span id="saveState"></span>
+  <button id="btnExport" title="Alle Daten als JSON-Datei speichern">JSON exportieren</button>
+  <button id="btnImport" title="JSON-Datei laden (ersetzt die aktuellen Daten)">JSON importieren</button>
+  <input type="file" id="fileImport" accept=".json,application/json" hidden>
+</header>
+<nav>
+  <button class="tab" data-view="active">Aktuell</button>
+  <button class="tab" data-view="archive">Archiv</button>
+  <button class="tab" data-view="import">Liste übernehmen</button>
+  <button class="tab" data-view="settings">Einstellungen</button>
+  <div class="filters" id="filters">
+    <button class="seg" data-filter="open">Offen</button>
+    <button class="seg" data-filter="done">Erledigt</button>
+    <button class="seg" data-filter="all">Alle</button>
+    <div id="prios"></div>
+  </div>
+</nav>
+<div id="fsbar"></div>
+<main id="main"></main>
+<div id="toast"><span id="toastMsg"></span><button id="toastUndo">Rückgängig</button></div>
+
+<script>
+"use strict";
+const KEY = "todoListe.v1";
+const DAY = 86400000;
+const DEFAULT_SECTIONS = ["Besprechungen","Projekte","Team","Sonstiges / Ich"];
+
+let ui = {view:"active", filter:"open", prio:"all", editing:null, open:new Set(), prioMenu:null};
+try{ const u=JSON.parse(localStorage.getItem("todoListe.ui")||"{}"); if(u.filter) ui.filter=u.filter; if(u.prio) ui.prio=u.prio; if(u.layout) ui.layout=u.layout; }catch(e){}
+const PRIOS = {r:"Rot – dringend", y:"Gelb – bald", g:"Grün – hat Zeit"};
+const LEADS = [[0,"erst am Fälligkeitstag"],[1,"1 Tag vorher"],[2,"2 Tage vorher"],[3,"3 Tage vorher"],[5,"5 Tage vorher"],[7,"1 Woche vorher"],[14,"2 Wochen vorher"],[30,"1 Monat vorher"]];
+function today0(){const d=new Date(); d.setHours(0,0,0,0); return d;}
+function parseDue(s){const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d);}
+function isoDate(d){const p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;}
+function leadOf(t){ return t.lead!=null ? t.lead : (data.settings.defaultLead!=null ? data.settings.defaultLead : 3); }
+/* Fälligkeit: days = Tage bis fällig; stage: "" (noch Zeit) | "soon" (im Vorlauf) | "late" (heute/überfällig) */
+function dueInfo(t){
+  if(!t.due) return null;
+  const days=Math.round((parseDue(t.due)-today0())/DAY), lead=leadOf(t);
+  const stage = days<=0 ? "late" : days<=lead ? "soon" : "";
+  const wd=parseDue(t.due).toLocaleDateString("de-DE",{weekday:"short"}), dm=parseDue(t.due).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});
+  const label = days<0 ? `überfällig seit ${-days} ${-days===1?"Tag":"Tagen"}` : days===0 ? "heute fällig" : days===1 ? "morgen fällig" :
+    days<7 ? `in ${days} Tagen (${wd})` : stage==="soon" ? `in ${days} Tagen (${wd} ${dm})` : `bis ${wd} ${dm}`;
+  return {days, lead, stage, label, date:`${wd} ${dm}`};
+}
+const RANK={null:0,undefined:0,"":0,g:1,y:2,r:3};
+function effPrio(t){
+  if(t.done || !t.due || data.settings.dueColor===false) return t.prio||null;
+  const di=dueInfo(t), auto = di.stage==="late" ? "r" : di.stage==="soon" ? "y" : null;
+  return RANK[auto] > RANK[t.prio] ? auto : (t.prio||null);
+}
+function prioMatch(t){ const p=effPrio(t); return ui.prio==="all" || (ui.prio==="n" ? !p : p===ui.prio); }
+let data = load();
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function now(){return Date.now()}
+function fresh(){
+  return {version:1, settings:{autoArchiveDays:7},
+    sections:DEFAULT_SECTIONS.map(n=>({id:uid(),name:n,archived:false,created:now()})),
+    todos:[]};
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){const d=JSON.parse(raw); if(valid(d)) return d;}
+  }catch(e){console.warn(e)}
+  return fresh();
+}
+function valid(d){return d && Array.isArray(d.sections) && Array.isArray(d.todos) && d.settings}
+function hhmm(){return new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}
+/* Jede Änderung: Browser-Kopie sofort, Datenordner kurz danach.
+   bump=false: keine echte Bearbeitung (z. B. Auto-Archiv) – Zeitstempel bleibt,
+   damit ein neuerer Stand aus dem Datenordner nicht überstimmt wird. */
+function save(bump=true){
+  if(bump) data.savedAt = now();
+  let lsOk = true;
+  try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){ lsOk = false; }
+  if(FS.dir){ clearTimeout(FS.timer); setState("speichert …"); FS.timer = setTimeout(()=>{FS.timer=null; saveToDir();}, 700); }
+  else setState(lsOk ? "nur im Browser gespeichert "+hhmm() : "⚠ nicht gespeichert – bitte JSON exportieren", !lsOk);
+}
+function setState(t,bad){const e=document.getElementById("saveState"); e.textContent=t; e.className=bad?"bad":"";}
+
+function autoArchive(){
+  const days = Number(data.settings.autoArchiveDays)||0;
+  if(days<=0) return 0;
+  const limit = now()-days*DAY; let n=0;
+  data.todos.forEach(t=>{ if(t.done && !t.archived && t.doneAt && t.doneAt<=limit){t.archived=true;t.archivedAt=now();n++;} });
+  if(n) save(false);
+  return n;
+}
+
+/* ---------- Datenordner ----------
+   Manche Netzlaufwerke vertragen das Überschreiben einer Datei aus dem Browser
+   schlecht. Darum legt jede Speicherung eine NEUE Datei todo_<Zeitstempel>.json
+   an; danach werden ältere gelöscht, die letzten KEEP bleiben als Sicherung. */
+const FS = {dir:null, remembered:null, last:"", timer:null, busy:false, again:false};
+const KEEP = 5;
+const supportsFS = typeof window.showDirectoryPicker === "function";
+const isUNC = location.protocol === "file:" && !!location.host;
+const UNC_HINT = "Edge erlaubt das Speichern nicht, wenn die HTML-Datei über einen Netzwerkpfad (\\\\Server\\…) geöffnet wurde. "+
+  "Bitte die Datei über den Laufwerksbuchstaben öffnen (z. B. H:\\…). Der Datenordner darf auf dem Netzlaufwerk liegen.";
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const withTimeout = (p,ms) => Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error("Zeitüberschreitung")),ms))]);
+
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("todoListe-speicher",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);});}
+async function idbSet(k,v){const db=await idb(); return new Promise((res,rej)=>{const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=res; t.onerror=()=>rej(t.error);});}
+async function idbGet(k){const db=await idb(); return new Promise((res,rej)=>{const r=db.transaction("kv").objectStore("kv").get(k); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);});}
+
+function newFileName(){return `todo_${new Date().toISOString().replace(/[-:.TZ]/g,"")}-${Math.random().toString(36).slice(2,6)}.json`}
+async function listFiles(){
+  const a=[]; for await (const [n,h] of FS.dir.entries()) if(h.kind==="file" && /^todo_\d+.*\.json$/i.test(n)) a.push(n);
+  return a.sort();   // Zeitstempel im Namen → alphabetisch = zeitlich
+}
+async function readNewest(){
+  const a = await listFiles();
+  for(let i=a.length-1;i>=0;i--){
+    try{ const j=JSON.parse(await (await (await FS.dir.getFileHandle(a[i])).getFile()).text()); if(valid(j)) return {name:a[i], d:j}; }catch(e){}
+  }
+  return null;
+}
+const RETRY_WAIT=[300,800,1500,2500,4000];
+async function robustWrite(getHandle,text){
+  for(let i=0;;i++){
+    try{ const h=await getHandle(); const w=await h.createWritable(); await w.write(text); await withTimeout(w.close(),30000); return; }
+    catch(e){ if(!["InvalidStateError","NoModificationAllowedError"].includes(e.name) || i>=RETRY_WAIT.length) throw e; await sleep(RETRY_WAIT[i]); }
+  }
+}
+async function saveToDir(){
+  if(!FS.dir) return;
+  if(FS.busy){FS.again=true; return;}
+  FS.busy=true;
+  try{
+    const name=newFileName();
+    await robustWrite(()=>FS.dir.getFileHandle(name,{create:true}), JSON.stringify(data,null,1));
+    FS.last=name;
+    const a=await listFiles();
+    for(const n of a.slice(0,Math.max(0,a.length-KEEP))) if(n!==name){ try{await FS.dir.removeEntry(n);}catch(e){} }
+    setState(`gespeichert ${hhmm()} · Ordner „${FS.dir.name}“`);
+  }catch(e){
+    setState("⚠ Speichern im Datenordner fehlgeschlagen ("+(e.name||"")+") – Stand liegt im Browser", true);
+    console.warn(e);
+  }
+  FS.busy=false;
+  if(FS.again){FS.again=false; saveToDir();}
+}
+async function connectDir(dir, ask){
+  const opt={mode:"readwrite"};
+  let p = await dir.queryPermission(opt);
+  if(p!=="granted" && ask){
+    try{ p = await dir.requestPermission(opt); }
+    catch(e){ if(/third-party/i.test(e.message)) throw new Error(UNC_HINT); throw e; }
+  }
+  if(p!=="granted") return false;
+  FS.dir=dir; FS.remembered=dir;
+  const r = await readNewest();
+  if(r && (r.d.savedAt||0) >= (data.savedAt||0)){ data=r.d; FS.last=r.name; try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){} setState(`geladen ${hhmm()} · Ordner „${dir.name}“`); }
+  else { await saveToDir(); }   // Ordner leer oder Browser-Stand neuer → in den Ordner schreiben
+  withTimeout(idbSet("dir",dir),3000).catch(()=>{});
+  const n=autoArchive(); render(); renderFsBar();
+  if(n) toast(n+" erledigte To-dos automatisch archiviert");
+  return true;
+}
+/* Ordner, in dem diese HTML-Datei liegt (Edge erlaubt keinen Zugriff ohne Auswahl im Dialog,
+   darum wird der Pfad zum Einfügen mit Strg+V in die Zwischenablage kopiert) */
+function htmlFolder(){
+  if(location.protocol!=="file:") return "";
+  let p=decodeURIComponent(location.pathname).replace(/[^/]*$/,"");
+  if(/^\/[A-Za-z]:\//.test(p)) p=p.slice(1);
+  p=p.replace(/\//g,"\\");
+  return location.host ? "\\\\"+location.host+p : p;
+}
+async function chooseDir(here){
+  const hf=htmlFolder();
+  if(here && hf && navigator.clipboard) navigator.clipboard.writeText(hf).catch(()=>{});
+  try{
+    const dir = await window.showDirectoryPicker({id:"todoListe", mode:"readwrite"});
+    const hfName=hf.replace(/\\$/,"").split("\\").pop();
+    if(here && hfName && dir.name!==hfName && !confirm(`Gewählt wurde der Ordner „${dir.name}“, diese Datei liegt aber im Ordner „${hfName}“.\n\nTrotzdem „${dir.name}“ als Datenordner verwenden?`)) return;
+    if(!await connectDir(dir,true)) toast("Ohne Schreibrecht kann dort nicht gespeichert werden.");
+    else toast(`Verbunden mit Datenordner „${dir.name}“`);
+  }catch(e){ if(e.name!=="AbortError") alert("Datenordner konnte nicht geöffnet werden: "+e.message); }
+  renderFsBar();
+}
+async function reconnect(){
+  try{ if(!await connectDir(FS.remembered,true)) toast("Zugriff nicht erlaubt."); }
+  catch(e){ alert(e.message); }
+  renderFsBar();
+}
+/* Bei Rückkehr ins Fenster: neueren Stand aus dem Ordner holen (z. B. von einem anderen Rechner) */
+async function refreshFromDir(){
+  if(!FS.dir || FS.busy || FS.timer || ui.editing || (document.activeElement && document.activeElement.matches("textarea[data-note]"))) return;
+  try{
+    const a=await listFiles(); const newest=a[a.length-1];
+    if(!newest || newest===FS.last) return;
+    const r=await readNewest();
+    if(r && (r.d.savedAt||0) > (data.savedAt||0)){ data=r.d; FS.last=r.name; try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){} autoArchive(); render(); toast("Neuerer Stand aus dem Datenordner geladen"); }
+  }catch(e){ setState("⚠ Datenordner nicht erreichbar", true); }
+}
+function renderFsBar(){
+  const b=document.getElementById("fsbar"); let h="", cls="";
+  if(FS.dir){ b.className=""; return; }
+  if(!supportsFS) { h="Dieser Browser kann nicht direkt in einen Ordner speichern. Die Liste bleibt nur in diesem Browser – bitte regelmäßig <b>JSON exportieren</b>. (In Edge oder Chrome geht es.)"; cls="info"; }
+  else if(isUNC) h="⚠ "+esc(UNC_HINT);
+  else {
+    const hf=htmlFolder();
+    const here = hf ? `<button class="${FS.remembered?"":"primary"}" data-fs="here">Ordner dieser Datei verwenden</button>` : "";
+    h = FS.remembered
+      ? `Datenordner „${esc(FS.remembered.name)}“ ist noch nicht verbunden (nach jedem Browser-Neustart einmal nötig). <button class="primary" data-fs="reconnect">Verbinden</button> ${here} <button data-fs="choose">Anderen Ordner wählen …</button>`
+      : `Noch kein Datenordner gewählt – die Liste liegt bis dahin nur in diesem Browser. ${here} <button class="${hf?"":"primary"}" data-fs="choose">${hf?"Anderen Ordner wählen …":"Datenordner wählen …"}</button>`;
+    if(hf) h += `<div class="hint" style="flex-basis:100%">„Ordner dieser Datei verwenden“ kopiert den Pfad <code>${esc(hf)}</code>: im Auswahlfenster oben in die Adresszeile klicken, <b>Strg+V</b>, <b>Enter</b>, dann „Ordner auswählen“ und „Zulassen“.</div>`;
+  }
+  b.innerHTML=h; b.className="on "+cls;
+}
+document.getElementById("fsbar").addEventListener("click",e=>{
+  const b=e.target.closest("[data-fs]"); if(!b) return;
+  if(b.dataset.fs==="choose") chooseDir(false); else if(b.dataset.fs==="here") chooseDir(true); else reconnect();
+});
+
+function fmt(ts){if(!ts) return ""; return new Date(ts).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"})}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function sec(id){return data.sections.find(s=>s.id===id)}
+function todo(id){return data.todos.find(t=>t.id===id)}
+
+/* ---------- Rendering ---------- */
+function render(){
+  document.querySelectorAll("nav .tab").forEach(b=>b.classList.toggle("on",b.dataset.view===ui.view));
+  document.querySelectorAll("#filters > .seg").forEach(b=>b.classList.toggle("on",b.dataset.filter===ui.filter));
+  document.getElementById("filters").style.visibility = ui.view==="active" ? "visible" : "hidden";
+  try{ localStorage.setItem("todoListe.ui", JSON.stringify({filter:ui.filter, prio:ui.prio, layout:ui.layout})); }catch(e){}
+  { const act=new Set(data.sections.filter(s=>!s.archived).map(s=>s.id));
+    const live=data.todos.filter(t=>!t.archived && act.has(t.sectionId) && (ui.filter==="all" || (ui.filter==="done")===!!t.done));
+    const c=k=>live.filter(t=>{const p=effPrio(t); return k==="n"?!p:p===k;}).length;
+    document.getElementById("prios").innerHTML =
+      `<button class="seg ${ui.prio==="all"?"on":""}" data-prio="all" title="alle Prioritäten">Alle Farben</button>`+
+      ["r","y","g"].map(k=>`<button class="seg ${ui.prio===k?"on":""}" data-prio="${k}" title="nur ${PRIOS[k]}"><span class="pdot p-${k}"></span><small>${c(k)}</small></button>`).join("")+
+      `<button class="seg ${ui.prio==="n"?"on":""}" data-prio="n" title="nur ohne Farbe"><span class="pdot"></span><small>${c("n")}</small></button>`; }
+  const m = document.getElementById("main");
+  if(ui.view==="active") m.innerHTML = renderActive();
+  else if(ui.view==="archive") m.innerHTML = renderArchive();
+  else if(ui.view==="import"){
+    const keep = {}; ["impText","impNewName","impStatus","impTarget"].forEach(id=>{const e=document.getElementById(id); if(e) keep[id]=e.value;});
+    const hk = document.getElementById("impHeads");
+    m.innerHTML = renderImport();
+    for(const [id,v] of Object.entries(keep)){ const e=document.getElementById(id); if(e && (id!=="impTarget" || [...e.options].some(o=>o.value===v))) e.value=v; }
+    if(hk) document.getElementById("impHeads").checked = hk.checked;
+    updateImportPreview();
+  }
+  else m.innerHTML = renderSettings();
+  if(ui.modal && !todo(ui.modal)) ui.modal=null;
+  m.classList.toggle("wide", ui.view==="active" && ui.layout==="canvas");
+  document.body.style.overflow = ui.modal ? "hidden" : "";
+  if(ui.modal){
+    const t=todo(ui.modal);
+    if(!t) ui.modal=null;
+    else { const sc=sec(t.sectionId);
+      m.insertAdjacentHTML("beforeend", `<div class="modal-bg"><div class="modal" role="dialog">
+        <div class="mhead"><h3>${esc(t.text)}<span class="hint">${esc(sc?sc.name:"")}${t.archived?" · archiviert":t.done?" · erledigt":""}</span></h3>
+        <button class="icon" data-act="closeModal" title="Schließen (Esc)" style="font-size:18px">✕</button></div>
+        ${notesPanel(t)}</div></div>`); }
+  }
+  loadThumbs();
+  if(ui.editing){const ta=m.querySelector("textarea[data-edit]"); if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);}}
+}
+
+function todoLi(t, archived){
+  const editing = ui.editing===t.id;
+  let meta = t.done ? "erledigt "+fmt(t.doneAt) : "";
+  if(archived) meta = (t.done?"erledigt "+fmt(t.doneAt)+" · ":"")+"archiviert "+fmt(t.archivedAt);
+  const nf = (t.files||[]).length, hasN = !!(t.notes&&t.notes.trim());
+  const nb = (hasN||nf)
+    ? `<button class="icon has" data-act="toggleNotes" data-id="${t.id}" title="Notizen und Anhänge öffnen">${hasN?"📝 Notiz":""}${hasN&&nf?" · ":""}${nf?`📎 ${nf}`:""}</button>`
+    : `<button class="icon empty-notes" data-act="toggleNotes" data-id="${t.id}" title="Notiz oder Anhang hinzufügen">📄</button>`;
+  const acts = archived
+    ? nb+`<button class="icon" data-act="restoreTodo" data-id="${t.id}" title="Wiederherstellen">↩</button>
+       <button class="icon danger" data-act="deleteTodo" data-id="${t.id}" title="Endgültig löschen">✕</button>`
+    : nb+(t.due?"":`<button class="icon" data-act="dueMenu" data-id="${t.id}" title="Fälligkeitsdatum setzen">📅</button>`)+`<button class="icon" data-act="editTodo" data-id="${t.id}" title="Bearbeiten">✎</button>
+       <button class="icon" data-act="archiveTodo" data-id="${t.id}" title="Archivieren">🗄</button>
+       <button class="icon danger" data-act="deleteTodo" data-id="${t.id}" title="Löschen">✕</button>`;
+  const pm = ui.prioMenu===t.id ? `<span class="pmenu">${["r","y","g"].map(k=>`<button data-act="setPrio" data-id="${t.id}|${k}"><span class="pdot p-${k}"></span>${PRIOS[k]}</button>`).join("")}<button data-act="setPrio" data-id="${t.id}|"><span class="pdot"></span>keine</button></span>` : "";
+  const ep = effPrio(t), isAuto = ep!==(t.prio||null), di = dueInfo(t);
+  const dm = ui.dueMenu===t.id ? dueMenu(t) : "";
+  const dueBadge = di ? `<span class="due ${t.done?"":di.stage}" data-act="dueMenu" data-id="${t.id}" title="Fällig ${di.date} · dringlicher ab ${LEADS.find(l=>l[0]===di.lead)?.[1]||di.lead+" Tage vorher"} (klicken zum Ändern)">📅 ${t.done?di.date:di.label}</span>` : "";
+  return `<li class="${t.done?"done":""} ${ep?"p-"+ep:""}" ${archived?"":`data-id="${t.id}"`}>
+    ${archived?"":`<span class="grip" title="Ziehen zum Verschieben (auch in einen anderen Bereich)">⠿</span>`}
+    <span class="pwrap"><button class="pdot ${ep?"p-"+ep:""} ${isAuto?"auto":""}" data-act="prioMenu" data-id="${t.id}" title="${isAuto?`Automatisch ${PRIOS[ep]} wegen Fälligkeit · eigene Wahl: ${t.prio?PRIOS[t.prio]:"keine"}`:`Priorität: ${t.prio?PRIOS[t.prio]:"keine"}`} (klicken zum Ändern)"></button>${pm}</span>
+    <input type="checkbox" data-act="toggle" data-id="${t.id}" ${t.done?"checked":""} ${archived?"disabled":""}>
+    ${editing ? `<textarea data-edit="${t.id}" rows="2">${esc(t.text)}</textarea>`
+              : `<span class="txt" ${archived?"":`data-dbl="${t.id}" title="Doppelklick zum Bearbeiten"`}>${esc(t.text)}</span>`}
+    ${dueBadge}
+    <span class="meta">${meta}</span>${dm}
+    <span class="acts">${acts}</span>
+    ${ui.open.has(t.id) ? notesPanel(t) : hasN ? `<div class="notepeek" data-act="toggleNotes" data-id="${t.id}" title="Notiz öffnen">📝 ${esc(t.notes.trim().split(/\n/)[0].slice(0,140))}</div>` : ""}
+  </li>`;
+}
+
+function dueMenu(t){
+  const lead=leadOf(t), t0=today0(), add=n=>{const d=new Date(t0); d.setDate(d.getDate()+n); return isoDate(d);};
+  const fri=(()=>{const d=new Date(t0); d.setDate(d.getDate()+((5-d.getDay()+7)%7||7)); return isoDate(d);})();
+  return `<div class="dmenu" data-dmenu="${t.id}">
+    <b>Fällig am</b>
+    <div class="row"><input type="date" data-due="${t.id}" value="${t.due||""}"></div>
+    <div class="row">${[["Heute",add(0)],["Morgen",add(1)],["Freitag",fri],["+1 Woche",add(7)],["+2 Wochen",add(14)]].map(([l,v])=>`<button data-act="setDue" data-id="${t.id}|${v}">${l}</button>`).join("")}</div>
+    <b>Dringlicher werden ab</b>
+    <div class="row"><select data-lead="${t.id}">${LEADS.map(([v,l])=>`<option value="${v}" ${v===lead?"selected":""}>${l}</option>`).join("")}</select></div>
+    <div class="hint">Im Vorlauf wird das To-do gelb, am Fälligkeitstag und danach rot (die eigene Ampel-Farbe wird dabei nur hoch-, nie runtergestuft).</div>
+    <div class="row" style="justify-content:space-between;margin-top:10px">
+      ${t.due?`<button class="danger" data-act="setDue" data-id="${t.id}|">Datum entfernen</button>`:"<span></span>"}
+      <button class="primary" data-act="closeDue">Fertig</button></div>
+  </div>`;
+}
+function fsize(n){return n<1024?n+" B":n<1048576?Math.round(n/1024)+" KB":(n/1048576).toFixed(1)+" MB"}
+function notesPanel(t){
+  const files=(t.files||[]).map((f,i)=>`<span class="file">
+      ${/^image\//.test(f.type)?`<img data-thumb="${t.id}|${i}" alt="" title="${esc(f.name)} öffnen">`:""}
+      <a data-open="${t.id}|${i}" title="Öffnen">${/pdf$/.test(f.type)?"📕":/^image\//.test(f.type)?"🖼":"📎"} ${esc(f.name)}</a>
+      <span class="hint">${fsize(f.size||0)}</span>
+      <button class="icon danger" data-act="removeFile" data-id="${t.id}|${i}" title="Anhang löschen">✕</button></span>`).join("");
+  const inModal = ui.modal===t.id;
+  return `<div class="notes" data-notes="${t.id}">
+    <textarea data-note="${t.id}" placeholder="Notizen, Hintergrund, nächste Schritte … (Bilder aus der Zwischenablage mit Strg+V einfügen)">${esc(t.notes||"")}</textarea>
+    <div class="files">${files}</div>
+    <div class="row" style="margin-top:8px">
+      ${FS.dir ? `<label class="btn">📎 Datei anhängen <input type="file" multiple hidden data-attach="${t.id}"></label>
+        <span class="hint">oder Dateien hierher ziehen</span>`
+      : `<span class="hint">Anhänge sind möglich, sobald ein Datenordner verbunden ist (die Dateien werden dort im Unterordner „Anhaenge“ abgelegt).</span>`}
+      <span style="flex:1"></span>
+      ${inModal ? `<button class="primary" data-act="closeModal">Fertig</button>`
+                : `<button data-act="openModal" data-id="${t.id}" title="In großem Fenster bearbeiten">⤢ Großes Fenster</button>`}
+    </div>
+  </div>`;
+}
+/* ---------- Anhänge (im Datenordner unter Anhaenge/<To-do-ID>/) ---------- */
+const urlCache = {};
+async function attDir(id, create){ const a=await FS.dir.getDirectoryHandle("Anhaenge",{create}); return a.getDirectoryHandle(id,{create}); }
+function safeName(n){return (n||"Datei").replace(/[\\/:*?"<>|]+/g,"_").slice(-120)}
+async function attachFiles(id, fileList){
+  if(!FS.dir){ toast("Bitte zuerst einen Datenordner verbinden."); return; }
+  const t=todo(id); t.files=t.files||[]; let n=0;
+  try{
+    const dir=await attDir(id,true);
+    for(const f of fileList){
+      let name=safeName(f.name || ("Bild_"+new Date().toISOString().slice(0,19).replace(/[-:T]/g,"")+".png"));
+      const taken=new Set(t.files.map(x=>x.name.toLowerCase()));
+      for(let i=2; taken.has(name.toLowerCase()); i++) name=name.replace(/(\.[^.]*)?$/, m=>` (${i})`+m).replace(/ \(\d+\) \((\d+)\)/," ($1)");
+      await robustWrite(()=>dir.getFileHandle(name,{create:true}), f);
+      t.files.push({name, size:f.size, type:f.type||"", added:now()}); n++;
+    }
+  }catch(e){ alert("Anhang konnte nicht gespeichert werden: "+e.message); }
+  if(n){ save(); render(); toast(n+(n===1?" Datei":" Dateien")+" angehängt"); }
+}
+async function getAttFile(id,i){
+  const t=todo(id), f=t.files[i];
+  const key=id+"/"+f.name; if(urlCache[key]) return {url:urlCache[key], f};
+  const file=await (await (await attDir(id,false)).getFileHandle(f.name)).getFile();
+  return {url:(urlCache[key]=URL.createObjectURL(file)), f};
+}
+async function openAtt(ref){
+  if(!FS.dir){ toast("Datenordner ist nicht verbunden – Anhänge können nicht geöffnet werden."); return; }
+  const [id,i]=ref.split("|");
+  try{
+    const {url,f}=await getAttFile(id,+i);
+    const a=document.createElement("a"); a.href=url;
+    if(/^(image\/|application\/pdf|text\/)/.test(f.type)) a.target="_blank"; else a.download=f.name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }catch(e){ alert("Datei nicht gefunden: "+e.message); }
+}
+async function loadThumbs(){
+  if(!FS.dir) return;
+  for(const img of main.querySelectorAll("img[data-thumb]")){
+    const [id,i]=img.dataset.thumb.split("|");
+    try{ img.src=(await getAttFile(id,+i)).url; }catch(e){ img.remove(); }
+  }
+}
+async function removeAttFiles(id){   // beim endgültigen Löschen eines To-dos
+  if(!FS.dir) return;
+  try{ const a=await FS.dir.getDirectoryHandle("Anhaenge"); await a.removeEntry(id,{recursive:true}); }catch(e){}
+}
+
+/* höchste (effektive) Ampel-Farbe der offenen To-dos eines Bereichs */
+function secPrio(id){ let best=null; data.todos.forEach(t=>{ if(t.sectionId===id && !t.archived && !t.done){ const p=effPrio(t); if(RANK[p]>RANK[best]) best=p; } }); return best; }
+function secStats(id){ const o=data.todos.filter(t=>t.sectionId===id && !t.archived && !t.done); const c={r:0,y:0,g:0,n:0}; o.forEach(t=>c[effPrio(t)||"n"]++); return {open:o.length, c}; }
+function sectionCard(s, i, secs, inModal){
+  const all = data.todos.filter(t=>t.sectionId===s.id && !t.archived && prioMatch(t));
+  if(!inModal && ui.prio!=="all" && !all.length) return "";   // bei Farbfilter leere Bereiche ausblenden
+  const open = all.filter(t=>!t.done), done = all.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  const list = ui.filter==="open" ? open : ui.filter==="done" ? done : open.concat(done);
+  const closed = !inModal && s.collapsed, sp = secPrio(s.id);
+  return `<section class="card ${closed?"collapsed":""} ${closed&&sp?"sp-"+sp:""}" data-secid="${s.id}">
+    <h2>${inModal?"":`<button class="icon fold" data-act="foldSec" data-id="${s.id}" title="${closed?"Aufklappen":"Zuklappen"}">${closed?"▸":"▾"}</button>`}
+      <span class="name" ${inModal?"":`data-act="foldSec" data-id="${s.id}" style="cursor:pointer"`}>${esc(s.name)}</span>
+      <span class="count">${open.length} offen${done.length?` · ${done.length} erledigt`:""}</span>
+      ${done.length&&!closed?`<button class="icon" data-act="archiveDone" data-id="${s.id}" title="Erledigte dieses Bereichs jetzt archivieren">🗄 Erledigte</button>`:""}
+      ${inModal||closed?"":`<button class="icon" data-act="up" data-id="${s.id}" title="Nach oben" ${i===0?"disabled":""}>▲</button>
+      <button class="icon" data-act="down" data-id="${s.id}" title="Nach unten" ${i===secs.length-1?"disabled":""}>▼</button>`}
+      <button class="icon" data-act="renameSec" data-id="${s.id}" title="Bereich umbenennen">✎</button>
+      <button class="icon" data-act="archiveSec" data-id="${s.id}" title="Bereich archivieren">🗄</button>
+      ${inModal?`<button class="icon" data-act="closeSecModal" title="Schließen (Esc)" style="font-size:18px">✕</button>`:""}
+    </h2>
+    ${closed ? "" : `${list.length ? `<ul>${list.map(t=>todoLi(t,false)).join("")}</ul>`
+      : `<div class="empty">${ui.filter==="done"?"Nichts erledigt.":ui.filter==="open"?"Nichts offen.":"Keine Einträge."}</div>`}
+    <form class="add" data-sec="${s.id}"><input type="text" placeholder="Neues To-do … (Enter)"><button type="submit">+</button></form>`}
+  </section>`;
+}
+function toolbar(){
+  return `<div class="toolbar">
+    <span class="segs"><button class="seg ${ui.layout!=="canvas"?"on":""}" data-act="layout" data-id="list">☰ Liste</button><button class="seg ${ui.layout==="canvas"?"on":""}" data-act="layout" data-id="canvas">▦ Kacheln</button></span>
+    ${ui.layout==="canvas"
+      ? `<button data-act="arrange" title="Kacheln wieder ordentlich im Raster anordnen">Neu anordnen</button><span class="hint">Kacheln ziehen zum Verschieben, Klick öffnet den Bereich.</span>`
+      : `<button data-act="foldAll" data-id="1">⊟ Alle einklappen</button><button data-act="foldAll" data-id="0">⊞ Alle ausklappen</button>`}
+  </div>`;
+}
+const TILE_W=210, TILE_H=118, GAP=16;
+function gridPos(i, w){ const cols=Math.max(1,Math.floor((w+GAP)/(TILE_W+GAP))); return {x:(i%cols)*(TILE_W+GAP), y:Math.floor(i/cols)*(TILE_H+GAP)}; }
+function renderCanvas(secs){
+  const w = Math.max(320, (main.clientWidth||900)-36);
+  let maxY=0;
+  const tiles = secs.map((s,i)=>{
+    if(!s.pos) s.pos = gridPos(i,w);
+    const st=secStats(s.id), sp=secPrio(s.id);
+    maxY=Math.max(maxY,s.pos.y+TILE_H);
+    const chips=["r","y","g"].filter(k=>st.c[k]).map(k=>`<span class="chip"><span class="pdot p-${k}"></span>${st.c[k]}</span>`).join("")+(st.c.n?`<span class="chip"><span class="pdot"></span>${st.c.n}</span>`:"");
+    return `<div class="tile ${sp?"sp-"+sp:""}" data-tile="${s.id}" style="left:${s.pos.x}px;top:${s.pos.y}px" title="Klicken zum Öffnen, ziehen zum Verschieben">
+      <div class="tname">${esc(s.name)}</div>
+      <div class="tcount">${st.open?st.open+" offen":"nichts offen"}</div>
+      <div class="chips">${chips}</div></div>`;
+  }).join("");
+  return `<div id="canvas" style="height:${Math.max(maxY+40, 400)}px">${tiles}</div>`;
+}
+function renderActive(){
+  const secs = data.sections.filter(s=>!s.archived);
+  let h = toolbar();
+  if(ui.layout==="canvas"){
+    h += renderCanvas(secs);
+    const ms = ui.secModal && sec(ui.secModal);
+    if(ms) h += `<div class="modal-bg" data-close="sec"><div class="modal secmodal">${sectionCard(ms, 0, [ms], true)}</div></div>`;
+    h += `<form class="add" id="addSec"><input type="text" placeholder="Neuen Bereich anlegen …"><button type="submit">Bereich hinzufügen</button></form>`;
+    return h;
+  }
+  let body = "";
+  secs.forEach((s,i)=>{ body += sectionCard(s,i,secs,false); });
+  h += body;
+  if(ui.prio!=="all" && !body) h += `<p class="hint">Keine To-dos mit dieser Farbe. <button data-act="prioAll">Alle Farben zeigen</button></p>`;
+  if(!secs.length) h += `<p class="hint">Keine aktiven Bereiche. Lege unten einen an oder hole einen aus dem Archiv zurück.</p>`;
+  h += `<form class="add" id="addSec"><input type="text" placeholder="Neuen Bereich anlegen …"><button type="submit">Bereich hinzufügen</button></form>`;
+  return h;
+}
+
+function renderArchive(){
+  let h = "";
+  const archTodos = data.todos.filter(t=>t.archived);
+  const archSecs = data.sections.filter(s=>s.archived);
+  h += `<p class="hint">Hier liegen archivierte To-dos und Bereiche. Mit ↩ holst du etwas zurück, ✕ löscht endgültig.</p>`;
+  // archived todos, grouped by section (all sections, also archived ones)
+  const groups = data.sections.map(s=>({s, items:archTodos.filter(t=>t.sectionId===s.id).sort((a,b)=>(b.archivedAt||0)-(a.archivedAt||0))})).filter(g=>g.items.length);
+  h += `<section class="card"><h2><span class="name">Archivierte To-dos</span><span class="count">${archTodos.length}</span>
+    ${archTodos.length?`<button class="icon danger" data-act="purgeTodos" title="Alle archivierten To-dos endgültig löschen">Archiv leeren</button>`:""}</h2>`;
+  if(!groups.length) h += `<div class="empty">Noch nichts archiviert.</div>`;
+  groups.forEach(g=>{
+    h += `<h3 style="font-size:14px;margin:12px 0 2px;color:#41557a">${esc(g.s.name)}${g.s.archived?' <span class="hint">(Bereich archiviert)</span>':""}</h3><ul>${g.items.map(t=>todoLi(t,true)).join("")}</ul>`;
+  });
+  h += `</section>`;
+  h += `<section class="card"><h2><span class="name">Archivierte Bereiche</span><span class="count">${archSecs.length}</span></h2>`;
+  if(!archSecs.length) h += `<div class="empty">Keine archivierten Bereiche.</div>`;
+  archSecs.forEach(s=>{
+    const items = data.todos.filter(t=>t.sectionId===s.id && !t.archived);
+    const open = items.filter(t=>!t.done).length;
+    h += `<div class="card ghost" style="margin:10px 0 0">
+      <h2><span class="name">${esc(s.name)}</span>
+        <span class="count">archiviert ${fmt(s.archivedAt)} · ${open} offen · ${items.length-open} erledigt</span>
+        <button class="icon" data-act="restoreSec" data-id="${s.id}" title="Bereich wiederherstellen">↩ Wiederherstellen</button>
+        <button class="icon danger" data-act="deleteSec" data-id="${s.id}" title="Bereich mit allen To-dos endgültig löschen">✕</button>
+      </h2>
+      ${items.length?`<ul>${items.map(t=>`<li class="${t.done?"done":""}"><input type="checkbox" disabled ${t.done?"checked":""}><span class="txt">${esc(t.text)}</span></li>`).join("")}</ul>`:""}
+    </div>`;
+  });
+  h += `</section>`;
+  return h;
+}
+
+function renderSettings(){
+  const d = Number(data.settings.autoArchiveDays)||0;
+  const nOpen = data.todos.filter(t=>!t.archived&&!t.done).length;
+  const nDone = data.todos.filter(t=>!t.archived&&t.done).length;
+  const nArch = data.todos.filter(t=>t.archived).length;
+  const dl = data.settings.defaultLead!=null ? data.settings.defaultLead : 3;
+  return `<section class="card"><h2><span class="name">Fälligkeit</span></h2>
+    <div class="row" style="margin-top:10px">Standard: dringlicher werden ab
+      <select id="defLead" style="font:inherit;padding:3px 6px">${LEADS.map(([v,l])=>`<option value="${v}" ${v===dl?"selected":""}>${l}</option>`).join("")}</select>
+    </div>
+    <label class="row" style="margin-top:8px"><input type="checkbox" id="dueColor" ${data.settings.dueColor===false?"":"checked"}> Ampel automatisch hochstufen (im Vorlauf gelb, ab Fälligkeitstag rot)</label>
+    <p class="hint">Gilt für To-dos, bei denen du keinen eigenen Vorlauf gewählt hast. Pro To-do stellst du ihn über 📅 ein.</p>
+  </section>
+  <section class="card"><h2><span class="name">Automatisch archivieren</span></h2>
+    <div class="row" style="margin-top:10px">Erledigte To-dos nach
+      <input type="number" id="autoDays" min="0" max="365" value="${d}" style="width:70px"> Tagen ins Archiv verschieben.
+    </div>
+    <p class="hint">0 = aus. Gezählt wird ab dem Abhaken. Die Prüfung läuft beim Öffnen der Seite und danach stündlich.</p>
+  </section>
+  <section class="card"><h2><span class="name">Datenordner</span></h2>
+    ${FS.dir
+      ? `<p>Verbunden mit <b>„${esc(FS.dir.name)}“</b>. Jede Änderung wird dort automatisch gespeichert (Dateien <code>todo_…json</code>, die letzten ${KEEP} Stände bleiben als Sicherung).</p>`
+      : `<p class="hint">Kein Datenordner verbunden – die Liste liegt gerade nur in diesem Browser.</p>`}
+    ${supportsFS?`<div class="row">${htmlFolder()?`<button data-act="pickHere" title="Kopiert den Pfad – im Auswahlfenster Strg+V, Enter">Ordner dieser Datei verwenden</button>`:""}<button data-act="pickDir">Anderen Ordner wählen …</button></div>`:""}
+    <p class="hint">Bestand: ${nOpen} offen, ${nDone} erledigt, ${nArch} archiviert.</p>
+  </section>
+  <section class="card"><h2><span class="name">JSON-Sicherung</span></h2>
+    <p class="hint">Zusätzlich kannst du den kompletten Stand als Datei sichern oder eine solche Datei wieder laden (ersetzt die aktuelle Liste).</p>
+    <div class="row"><button data-act="exportNow">JSON exportieren</button><button data-act="importNow">JSON importieren</button>
+    <span class="hint">Letzter Export: ${data.settings.lastExport?new Date(data.settings.lastExport).toLocaleString("de-DE"):"noch nie"}</span></div>
+  </section>`;
+}
+
+/* ---------- Bestehende Liste als Text übernehmen ---------- */
+const DONE_RE = /^(\[[xX✓✔]\]|☑|☒|✅|✓|✔|[xX](?=\s))\s*/;
+const OPEN_RE = /^(\[\s?\]|☐|□|[-*•·–]|\d+[.)]|o(?=\s))\s*/;
+function parseList(text, headings){
+  const out=[]; let head=null;
+  for(let raw of text.split(/\r?\n/)){
+    let l=raw.trim(); if(!l) continue;
+    let m;
+    if(headings && (m=l.match(/^#+\s*(.+)$/))){ head=m[1].trim(); continue; }
+    let done=false, guard=0;
+    while(guard++<3){
+      if(DONE_RE.test(l)){ done=true; l=l.replace(DONE_RE,""); continue; }
+      if(OPEN_RE.test(l)){ l=l.replace(OPEN_RE,""); continue; }
+      break;
+    }
+    if(/^~~.+~~$/.test(l)){ done=true; l=l.slice(2,-2).trim(); }
+    if(/\s*\((erledigt|done)\)\s*$/i.test(l)){ done=true; l=l.replace(/\s*\((erledigt|done)\)\s*$/i,""); }
+    if(headings && !done && l.length<=60 && /:$/.test(l) && !/^(\[|☐)/.test(raw.trim())){ head=l.slice(0,-1).trim(); continue; }
+    if(l) out.push({text:l, done, head});
+  }
+  return out;
+}
+function renderImport(){
+  const opts = data.sections.filter(s=>!s.archived).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("");
+  return `<section class="card"><h2><span class="name">Bestehende Liste übernehmen</span></h2>
+    <p class="hint">Kopiere deine bisherige Liste (z. B. aus Word, OneNote, Outlook oder einer Textdatei) hier hinein: ein To-do pro Zeile.
+    Zeilen mit <b>[x]</b>, <b>☑</b>, <b>✓</b>, <b>x&nbsp;</b>am Anfang oder <b>(erledigt)</b> am Ende gelten als erledigt.
+    Aufzählungszeichen wie –, •, [ ], ☐ oder 1. werden entfernt.</p>
+    <textarea id="impText" rows="12" style="width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px" placeholder="Besprechungen:&#10;[x] Dienstplan Januar klären&#10;[ ] Fortbildung organisieren&#10;&#10;Projekte:&#10;✓ Angebot verschickt"></textarea>
+    <div style="display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin-top:10px">
+      <span>Ziel-Bereich</span>
+      <div class="row"><select id="impTarget" style="font:inherit;padding:4px"><option value="__new">Neuer Bereich …</option>${opts}</select>
+        <input type="text" id="impNewName" value="Alt" style="width:200px"></div>
+      <span>Überschriften</span>
+      <label><input type="checkbox" id="impHeads" checked> Zeilen mit „:“ am Ende oder „#“ am Anfang als Bereich verwenden (gleichnamige Bereiche werden genutzt, sonst neu angelegt)</label>
+      <span>Status</span>
+      <div><select id="impStatus" style="font:inherit;padding:4px">
+        <option value="marked">wie im Text markiert (sonst offen)</option>
+        <option value="done">alle als erledigt</option>
+        <option value="archived">alle als erledigt und direkt ins Archiv</option>
+        <option value="open">alle als offen</option>
+      </select></div>
+    </div>
+    <p id="impPreview" class="hint" style="margin:12px 0 6px"></p>
+    <button class="primary" data-act="doImport">Übernehmen</button>
+  </section>`;
+}
+function importOpts(){
+  return {text:document.getElementById("impText").value, target:document.getElementById("impTarget").value,
+    newName:document.getElementById("impNewName").value.trim()||"Alt", heads:document.getElementById("impHeads").checked,
+    status:document.getElementById("impStatus").value};
+}
+function updateImportPreview(){
+  const el=document.getElementById("impPreview"); if(!el) return;
+  const o=importOpts(); document.getElementById("impNewName").style.display = o.target==="__new"?"":"none";
+  const items=parseList(o.text,o.heads);
+  if(!items.length){el.textContent="Noch nichts eingefügt."; return;}
+  const nDone = o.status==="marked" ? items.filter(i=>i.done).length : o.status==="open" ? 0 : items.length;
+  const heads=[...new Set(items.map(i=>i.head).filter(Boolean))];
+  const fallback = o.target==="__new" ? "„"+o.newName+"“ (neu)" : "„"+sec(o.target).name+"“";
+  el.innerHTML = `Erkannt: <b>${items.length}</b> To-dos, davon <b>${nDone}</b> erledigt${o.status==="archived"?" (gehen direkt ins Archiv)":""}. `+
+    (heads.length?`Bereiche aus Überschriften: ${heads.map(h=>"„"+esc(h)+"“"+(findSec(h)?"":" (neu)")).join(", ")}. `:"")+
+    (items.some(i=>!i.head)?`Zeilen ohne Überschrift → ${esc(fallback)}.`:"");
+}
+function findSec(name){const n=name.toLowerCase(); return data.sections.find(s=>s.name.toLowerCase()===n);}
+function doImport(){
+  const o=importOpts(); const items=parseList(o.text,o.heads);
+  if(!items.length){toast("Keine Zeilen erkannt."); return;}
+  const s=snap(); const t0=now();
+  const getSec=name=>{let x=findSec(name); if(!x){x={id:uid(),name,archived:false,created:t0}; data.sections.push(x);} else if(x.archived){x.archived=false;x.archivedAt=null;} return x.id;};
+  let fallbackId=null;
+  const fb=()=> fallbackId || (fallbackId = o.target==="__new" ? getSec(o.newName) : o.target);
+  items.forEach((it,i)=>{
+    const done = o.status==="marked" ? it.done : o.status!=="open";
+    const arch = o.status==="archived";
+    data.todos.push({id:uid(), sectionId: it.head ? getSec(it.head) : fb(), text:it.text, done, doneAt: done?t0:null,
+      created:t0+i, archived:arch, archivedAt:arch?t0:null, imported:true});
+  });
+  save(); ui.view = o.status==="archived" ? "archive" : "active"; if(o.status!=="open" && o.status!=="marked") ui.filter="all";
+  render(); toast(items.length+" To-dos übernommen", s);
+}
+
+/* ---------- Aktionen ---------- */
+let undoSnapshot = null, toastTimer = null;
+function toast(msg, snapshot){
+  undoSnapshot = snapshot||null;
+  document.getElementById("toastMsg").textContent = msg;
+  document.getElementById("toastUndo").style.display = snapshot?"":"none";
+  const t = document.getElementById("toast"); t.style.display="flex";
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>{t.style.display="none";undoSnapshot=null},6000);
+}
+function snap(){return JSON.stringify(data)}
+document.getElementById("toastUndo").onclick = ()=>{
+  if(undoSnapshot){data=JSON.parse(undoSnapshot);save();render();}
+  document.getElementById("toast").style.display="none";
+};
+
+function commitEdit(id, val){
+  const t = todo(id); ui.editing = null;
+  if(t){ const v = val.trim(); if(v) t.text = v; save(); }
+  render();
+}
+
+const actions = {
+  toggle(id){const s=snap(); const t=todo(id); t.done=!t.done; t.doneAt=t.done?now():null; save(); render();
+    if(t.done && ui.filter==="open") toast("Erledigt: "+(t.text.length>40?t.text.slice(0,40)+"…":t.text),s);},
+  editTodo(id){ui.editing=id; render();},
+  prioMenu(id){ ui.prioMenu = ui.prioMenu===id ? null : id; render(); },
+  dueMenu(id){ ui.dueMenu = ui.dueMenu===id ? null : id; ui.prioMenu=null; render(); },
+  closeDue(){ ui.dueMenu=null; render(); },
+  setDue(ref){ const [id,v]=ref.split("|"); const t=todo(id); t.due=v||null; if(!v){ t.lead=null; ui.dueMenu=null; } save(); render(); },
+  setPrio(ref){ const [id,k]=ref.split("|"); const t=todo(id); t.prio=k||null; ui.prioMenu=null; save(); render(); },
+  prioAll(){ ui.prio="all"; render(); },
+  toggleNotes(id){
+    const t=todo(id), n=(t.notes||"");
+    if(!ui.open.has(id) && (n.length>350 || n.split("\n").length>6)) return actions.openModal(id);   // lange Notiz → Fenster
+    if(ui.open.has(id)) ui.open.delete(id); else ui.open.add(id); render();
+    const ta=main.querySelector(`textarea[data-note="${id}"]`); if(ta) ta.focus(); },
+  openModal(id){ ui.open.delete(id); ui.modal=id; render();
+    const ta=main.querySelector(`.modal textarea[data-note="${id}"]`); if(ta){ ta.focus(); ta.setSelectionRange(0,0); ta.scrollTop=0; } },
+  closeModal(){ ui.modal=null; render(); },
+  closeSecModal(){ ui.secModal=null; render(); },
+  foldSec(id){ const s=sec(id); s.collapsed=!s.collapsed; save(false); render(); },
+  foldAll(v){ data.sections.forEach(s=>{ if(!s.archived) s.collapsed = v==="1"; }); save(false); render(); },
+  layout(v){ ui.layout=v; ui.secModal=null; render(); },
+  arrange(){ const w=Math.max(320,main.clientWidth-36); data.sections.filter(s=>!s.archived).forEach((s,i)=>s.pos=gridPos(i,w)); save(false); render(); },
+  async removeFile(ref){
+    const [id,i]=ref.split("|"); const t=todo(id), f=t.files[+i];
+    if(!confirm(`Anhang „${f.name}“ löschen?`)) return;
+    if(FS.dir){ try{ await (await attDir(id,false)).removeEntry(f.name); }catch(e){} }
+    t.files.splice(+i,1); delete urlCache[id+"/"+f.name]; save(); render();
+  },
+  archiveTodo(id){const s=snap(); const t=todo(id); t.archived=true; t.archivedAt=now(); save(); render(); toast("To-do archiviert",s);},
+  deleteTodo(id){
+    const t=todo(id);
+    if(t.archived && !confirm("To-do endgültig löschen?")) return;
+    const s=snap(); data.todos=data.todos.filter(x=>x.id!==id); save(); render();
+    if(t.archived) removeAttFiles(id); else toast("To-do gelöscht",s);
+  },
+  restoreTodo(id){const t=todo(id); t.archived=false; t.archivedAt=null; t.done=false; t.doneAt=null;
+    const sc=sec(t.sectionId); if(sc&&sc.archived){sc.archived=false;sc.archivedAt=null;}
+    save(); render(); toast("To-do wieder offen");},
+  archiveDone(id){const s=snap(); let n=0; data.todos.forEach(t=>{if(t.sectionId===id&&t.done&&!t.archived){t.archived=true;t.archivedAt=now();n++;}}); save(); render(); toast(n+" erledigte archiviert",s);},
+  renameSec(id){const sc=sec(id); const n=prompt("Neuer Name des Bereichs:", sc.name); if(n&&n.trim()){sc.name=n.trim(); save(); render();}},
+  archiveSec(id){const s=snap(); const sc=sec(id); sc.archived=true; sc.archivedAt=now(); save(); render(); toast("Bereich „"+sc.name+"“ archiviert",s);},
+  restoreSec(id){const sc=sec(id); sc.archived=false; sc.archivedAt=null; save(); render(); toast("Bereich wiederhergestellt");},
+  deleteSec(id){const sc=sec(id); if(!confirm("Bereich „"+sc.name+"“ mit allen To-dos endgültig löschen?")) return;
+    data.todos.filter(t=>t.sectionId===id).forEach(t=>removeAttFiles(t.id));
+    data.sections=data.sections.filter(x=>x.id!==id); data.todos=data.todos.filter(t=>t.sectionId!==id); save(); render();},
+  purgeTodos(){if(!confirm("Alle archivierten To-dos endgültig löschen?")) return; data.todos.filter(t=>t.archived).forEach(t=>removeAttFiles(t.id)); data.todos=data.todos.filter(t=>!t.archived); save(); render();},
+  up(id){move(id,-1)}, down(id){move(id,1)},
+  pickDir(){chooseDir(false).then(render)}, pickHere(){chooseDir(true).then(render)}, doImport(){doImport()},
+  exportNow(){exportJSON()}, importNow(){document.getElementById("fileImport").click()},
+};
+function move(id,dir){
+  const act = data.sections.filter(s=>!s.archived);
+  const i = act.findIndex(s=>s.id===id), j=i+dir; if(j<0||j>=act.length) return;
+  const a=data.sections.indexOf(act[i]), b=data.sections.indexOf(act[j]);
+  [data.sections[a],data.sections[b]]=[data.sections[b],data.sections[a]]; save(); render();
+}
+
+const main = document.getElementById("main");
+document.addEventListener("click", e=>{
+  if(ui.prioMenu && !e.target.closest(".pwrap")){ ui.prioMenu=null; main.querySelectorAll(".pmenu").forEach(x=>x.remove()); }
+  if(ui.dueMenu && !e.target.closest(".dmenu") && !e.target.closest('[data-act="dueMenu"]')){ ui.dueMenu=null; main.querySelectorAll(".dmenu").forEach(x=>x.remove()); }
+}, true);
+main.addEventListener("click", e=>{
+  if(e.target.classList.contains("modal-bg")){ if(e.target.dataset.close==="sec") actions.closeSecModal(); else actions.closeModal(); return; }
+  const op=e.target.closest("[data-open],[data-thumb]"); if(op){ openAtt(op.dataset.open||op.dataset.thumb); return; }
+  const b = e.target.closest("[data-act]"); if(!b || b.disabled) return;
+  if(b.dataset.act==="toggle") return; // handled by change
+  actions[b.dataset.act](b.dataset.id);
+});
+main.addEventListener("change", e=>{
+  if(e.target.dataset.attach){ attachFiles(e.target.dataset.attach, [...e.target.files]); return; }
+  if(e.target.closest("#impHeads,#impStatus,#impTarget")) updateImportPreview();
+  if(e.target.dataset.act==="toggle") actions.toggle(e.target.dataset.id);
+  if(e.target.dataset.due){ const t=todo(e.target.dataset.due); t.due=e.target.value||null; save(); render(); }
+  if(e.target.dataset.lead){ const t=todo(e.target.dataset.lead); t.lead=+e.target.value; save(); render(); }
+  if(e.target.id==="defLead"){ data.settings.defaultLead=+e.target.value; save(); toast("Standard-Vorlauf geändert"); }
+  if(e.target.id==="dueColor"){ data.settings.dueColor=e.target.checked; save(); render(); }
+  if(e.target.id==="autoDays"){
+    const v=Math.max(0,Math.min(365,parseInt(e.target.value,10)||0));
+    data.settings.autoArchiveDays=v; save(); const n=autoArchive(); render();
+    toast(v?`Auto-Archiv: nach ${v} Tagen`+(n?` · ${n} archiviert`:""):"Auto-Archiv aus");
+  }
+});
+main.addEventListener("input", e=>{
+  const nt=e.target.closest("textarea[data-note]"); if(nt){ todo(nt.dataset.note).notes=nt.value; save(); return; } if(e.target.closest("#impText,#impNewName,#impHeads,#impStatus,#impTarget")) updateImportPreview(); });
+/* ---------- Ziehen & Ablegen ---------- */
+let drag=null;
+function clearDropMarks(){main.querySelectorAll(".drop-before,.drop-after,.drop-into").forEach(e=>e.classList.remove("drop-before","drop-after","drop-into"));}
+function dropTarget(e){
+  const li=e.target.closest("li[data-id]");
+  if(li && li.dataset.id!==drag){ const r=li.getBoundingClientRect(); return {li, id:li.dataset.id, after: e.clientY > r.top+r.height/2}; }
+  const card=e.target.closest("section[data-secid]");
+  if(card && !li) return {card, sec:card.dataset.secid};
+  return null;
+}
+main.addEventListener("mousedown", e=>{ const g=e.target.closest(".grip"); if(g) g.closest("li").draggable=true; });
+main.addEventListener("mouseup", e=>{ const li=e.target.closest("li[draggable=true]"); if(li) li.draggable=false; });
+main.addEventListener("dragstart", e=>{
+  const li=e.target.closest&&e.target.closest("li[data-id]"); if(!li || !li.draggable) return;
+  drag=li.dataset.id; e.dataTransfer.effectAllowed="move"; e.dataTransfer.setData("text/plain", todo(drag).text);
+  setTimeout(()=>li.classList.add("dragging"),0);
+});
+main.addEventListener("dragover", e=>{
+  if(!drag) return; const t=dropTarget(e); clearDropMarks(); if(!t) return;
+  e.preventDefault(); e.dataTransfer.dropEffect="move";
+  if(t.li) t.li.classList.add(t.after?"drop-after":"drop-before"); else t.card.classList.add("drop-into");
+});
+main.addEventListener("drop", e=>{
+  if(!drag) return; e.preventDefault(); const t=dropTarget(e); clearDropMarks(); if(!t) return;
+  const s=snap(), d=todo(drag), from=d.sectionId;
+  data.todos.splice(data.todos.indexOf(d),1);
+  if(t.li){ const tg=todo(t.id); data.todos.splice(data.todos.indexOf(tg)+(t.after?1:0),0,d); d.sectionId=tg.sectionId; }
+  else {
+    // auf den Bereich (nicht auf ein To-do): ganz nach oben bzw. ans Ende, je nach Position
+    d.sectionId=t.sec;
+    const items=data.todos.filter(x=>x.sectionId===t.sec && !x.archived);
+    const r=t.card.getBoundingClientRect(), top=e.clientY < r.top+60;
+    if(items.length && top) data.todos.splice(data.todos.indexOf(items[0]),0,d); else data.todos.push(d);
+  }
+  drag=null; save(); render();
+  if(d.sectionId!==from) toast("Verschoben nach „"+sec(d.sectionId).name+"“", s);
+});
+main.addEventListener("paste", e=>{
+  const nt=e.target.closest("textarea[data-note]"); if(!nt || !e.clipboardData) return;
+  const files=[...e.clipboardData.files]; if(!files.length) return;
+  e.preventDefault(); attachFiles(nt.dataset.note, files);
+});
+main.addEventListener("dragover", e=>{
+  if(drag) return; const p=e.target.closest(".notes"); if(!p || ![...e.dataTransfer.types].includes("Files")) return;
+  e.preventDefault(); p.classList.add("filedrop");
+});
+main.addEventListener("dragleave", e=>{ const p=e.target.closest(".notes"); if(p && !p.contains(e.relatedTarget)) p.classList.remove("filedrop"); });
+main.addEventListener("drop", e=>{
+  if(drag) return; const p=e.target.closest(".notes"); if(!p || !e.dataTransfer.files.length) return;
+  e.preventDefault(); p.classList.remove("filedrop"); attachFiles(p.dataset.notes, [...e.dataTransfer.files]);
+});
+main.addEventListener("dragend", ()=>{ drag=null; clearDropMarks(); main.querySelectorAll("li[draggable=true]").forEach(l=>{l.draggable=false;l.classList.remove("dragging");}); });
+main.addEventListener("dblclick", e=>{const s=e.target.closest("[data-dbl]"); if(s){ui.editing=s.dataset.dbl; render();}});
+main.addEventListener("submit", e=>{
+  e.preventDefault();
+  const f=e.target, inp=f.querySelector("input"), v=inp.value.trim(); if(!v) return;
+  if(f.id==="addSec"){data.sections.push({id:uid(),name:v,archived:false,created:now()});}
+  else{data.todos.push({id:uid(),sectionId:f.dataset.sec,text:v,done:false,doneAt:null,created:now(),archived:false,archivedAt:null,
+    prio: ["r","y","g"].includes(ui.prio) ? ui.prio : null});}   // bei Farbfilter gleich diese Farbe
+  save(); render();
+  const again = f.id==="addSec" ? null : main.querySelector(`form[data-sec="${f.dataset.sec}"] input`);
+  if(again) again.focus();
+});
+main.addEventListener("keydown", e=>{
+  const ta=e.target.closest("textarea[data-edit]"); if(!ta) return;
+  if(e.key==="Enter"&&!e.shiftKey){e.preventDefault(); commitEdit(ta.dataset.edit, ta.value);}
+  if(e.key==="Escape"){ui.editing=null; render();}
+});
+main.addEventListener("focusout", e=>{
+  const ta=e.target.closest&&e.target.closest("textarea[data-edit]");
+  if(ta && ui.editing===ta.dataset.edit) commitEdit(ta.dataset.edit, ta.value);
+});
+
+document.addEventListener("keydown", e=>{ if(e.key!=="Escape" || ui.editing) return; if(ui.modal) actions.closeModal(); else if(ui.secModal) actions.closeSecModal(); });
+/* ---------- Kacheln ziehen / öffnen ---------- */
+let tileDrag=null;
+main.addEventListener("pointerdown", e=>{
+  const el=e.target.closest(".tile"); if(!el || e.button!==0) return;
+  const s=sec(el.dataset.tile); tileDrag={el, s, sx:e.clientX, sy:e.clientY, ox:s.pos.x, oy:s.pos.y, moved:false};
+  el.setPointerCapture(e.pointerId);
+});
+main.addEventListener("pointermove", e=>{
+  if(!tileDrag) return; const d=tileDrag, dx=e.clientX-d.sx, dy=e.clientY-d.sy;
+  if(!d.moved && Math.abs(dx)+Math.abs(dy)<5) return;
+  d.moved=true; d.el.classList.add("dragging");
+  const cv=document.getElementById("canvas"), maxX=Math.max(0,cv.clientWidth-TILE_W);
+  d.s.pos={x:Math.round(Math.min(maxX,Math.max(0,d.ox+dx))), y:Math.round(Math.max(0,d.oy+dy))};
+  d.el.style.left=d.s.pos.x+"px"; d.el.style.top=d.s.pos.y+"px";
+  if(d.s.pos.y+TILE_H+40>cv.clientHeight) cv.style.height=(d.s.pos.y+TILE_H+40)+"px";
+});
+main.addEventListener("pointerup", e=>{
+  if(!tileDrag) return; const d=tileDrag; tileDrag=null; d.el.classList.remove("dragging");
+  if(d.moved){ save(false); } else { ui.secModal=d.s.id; render(); }
+});
+document.querySelectorAll("nav .tab").forEach(b=>b.onclick=()=>{ui.modal=null; ui.secModal=null; ui.view=b.dataset.view; ui.editing=null; ui.open.clear(); render();});
+document.querySelectorAll("#filters > .seg").forEach(b=>b.onclick=()=>{ui.filter=b.dataset.filter; render();});
+document.getElementById("prios").addEventListener("click", e=>{ const b=e.target.closest("[data-prio]"); if(b){ ui.prio=b.dataset.prio; render(); } });
+
+/* ---------- JSON ---------- */
+function exportJSON(){
+  data.settings.lastExport = now(); save();
+  const blob = new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a = document.createElement("a");
+  const d = new Date(), p=n=>String(n).padStart(2,"0");
+  a.href = URL.createObjectURL(blob);
+  a.download = `todo-liste_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  render();
+}
+document.getElementById("btnExport").onclick = exportJSON;
+document.getElementById("btnImport").onclick = ()=>document.getElementById("fileImport").click();
+document.getElementById("fileImport").onchange = e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    try{
+      const d = JSON.parse(r.result);
+      if(!valid(d)) throw new Error("Unbekanntes Format");
+      if(!confirm(`Import ersetzt die aktuelle Liste durch „${f.name}“ (${d.sections.length} Bereiche, ${d.todos.length} To-dos). Fortfahren?`)) return;
+      const s = snap(); data = d; save(); autoArchive(); render(); toast("Import geladen",s);
+    }catch(err){alert("Die Datei konnte nicht gelesen werden: "+err.message);}
+    e.target.value="";
+  };
+  r.readAsText(f);
+};
+
+/* ---------- Start ---------- */
+render(); renderFsBar();
+setState(data.savedAt ? "Stand im Browser von "+new Date(data.savedAt).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "");
+(async()=>{
+  if(supportsFS && !isUNC){
+    try{
+      const h = await withTimeout(idbGet("dir"), 3000);
+      if(h){ FS.remembered=h; if(await connectDir(h,false)) return; }
+    }catch(e){ console.warn("Ordner merken:", e); }
+  }
+  renderFsBar();
+  const n=autoArchive(); if(n){ render(); toast(n+" erledigte To-dos automatisch archiviert"); }
+})();
+setInterval(()=>{ autoArchive(); if(!ui.editing && !ui.modal && !ui.dueMenu && !(document.activeElement&&document.activeElement.matches("textarea,input"))) render(); }, 1800000);   // auch Fälligkeiten nach Mitternacht aktualisieren
+window.addEventListener("focus", refreshFromDir);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) refreshFromDir(); });
+</script>
+</body>
+</html>
